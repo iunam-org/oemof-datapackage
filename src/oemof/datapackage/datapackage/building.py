@@ -15,7 +15,10 @@ from urllib.parse import urlparse
 import pandas as pd
 import paramiko
 import tableschema
-import tomllib
+try:
+    import tomllib
+except ImportError:
+    import tomli as tomllib
 from datapackage import Package
 from datapackage import Resource
 
