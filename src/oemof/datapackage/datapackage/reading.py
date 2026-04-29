@@ -111,7 +111,13 @@ def read_facade(
         )
     instance = create(mapping, facade, facade)
     if isinstance(instance, Node):
-        facades[facade["name"]] = instance
+        if "name" in facade:
+            facades[facade["name"]] = instance
+        elif "label" in facade:
+            facades[facade["label"]] = instance
+        else:
+            warnings.warn(f"Instance {instance} could not be set to facades {facade} due naming/labeling"
+                          f" conetions")
     else:
         warnings.warn(
             f'The instance of the {str(mapping)} class with name "'
