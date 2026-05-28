@@ -111,7 +111,13 @@ def read_facade(
         )
     instance = create(mapping, facade, facade)
     if isinstance(instance, Node):
-        facades[facade["name"]] = instance
+        if "name" in facade:
+            facades[facade["name"]] = instance
+        elif "label" in facade:
+            facades[facade["label"]] = instance
+        else:
+            warnings.warn(f"Instance {instance} could not be set to facades {facade} due naming/labeling"
+                          f" conetions")
     else:
         warnings.warn(
             f'The instance of the {str(mapping)} class with name "'
@@ -687,14 +693,29 @@ def deserialize_energy_system(cls, path, typemap=None, attributemap=None):
                     start=pd.to_datetime("today"), periods=1, freq="H"
                 )
                 es = cls(timeindex=timeindex)
+        # todo sort by depth of child level, add childs to their parents, sort by subnodes, add parents to es
+        flat_components = [*chain(data["components"].values(), data["buses"].values(), facades.values())]
+        flat_components.sort(key= lambda o: o.depth, reverse=True)
+        for node in flat_components:
+            if node.depth > 0:
+                # look for parent and remove from list
+                if node not in node.parent.subnodes:
+                    node.parent.add(node)
+                flat_components.remove(node)
+            else:
+                # look for subnodes and if in list remove them
+                for subnode in node.subnodes:
+                    depth_inc = False
+                    if node is not subnode.parent:
+                        subnode._parent = node
+                        depth_inc = True
+                    if subnode in flat_components:
+                        depth_inc = True
+                        flat_components.remove(subnode)
+                    if depth_inc:
+                        subnode._depth = node.depth + 1
 
-        es.add(
-            *chain(
-                data["components"].values(),
-                data["buses"].values(),
-                facades.values(),
-            )
-        )
+        es.add(*flat_components)
 
         es.typemap = typemap
 
