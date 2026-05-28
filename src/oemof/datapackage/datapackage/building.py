@@ -5,7 +5,11 @@ import os
 import pathlib
 import shutil
 import sys
-import tomllib
+try:
+    import tomllib
+except ImportError:
+    import tomli as tomllib
+
 import warnings
 
 import pandas as pd
